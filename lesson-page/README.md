@@ -12,7 +12,7 @@ Generated study pages fail in two ways: invented content, and demos that are qui
 
 | Check | What fails it |
 |---|---|
-| Claims | a statement with no word-for-word quote from a source |
+| Claims | a claim without a word-for-word source quote, or without the exact sentence it supports on the page |
 | Code | a code line that is not in the source file |
 | Numbers | a number that appears in no source |
 | Coverage | a file, function, setting or error message that is not on the page |
@@ -51,7 +51,7 @@ python3 scripts/validate.py <workdir>    # check it
 python3 scripts/validate.py <workdir> --deliver page.html
 ```
 
-Delivery also needs `review.json`, with a note for every screenshot.
+Delivery also needs `review.json`, with a note for every screenshot and a verdict for every claim.
 
 ## Files
 
@@ -69,6 +69,6 @@ Delivery also needs `review.json`, with a note for every screenshot.
 
 - Python 3 (tested with 3.12), standard library only.
 - Chrome or Chromium. Set the `CHROME` variable if it is not found.
-- The page loads its fonts from Google Fonts, and falls back to system fonts when offline.
-- The checks confirm that quotes and code exist in your sources. They cannot confirm that every sentence means what the source means, so read the page.
+- The page is self-contained: system fonts, no network requests.
+- A script cannot judge meaning. Delivery therefore needs a written verdict for every claim, and sentences without a claim are listed. Read the page anyway.
 - Use material you have the right to reuse.

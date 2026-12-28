@@ -6,12 +6,6 @@ import sys
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-FONTS = (
-    "https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Inter:wght@400;600;700"
-    "&family=Source+Code+Pro:wght@400;600&display=swap"
-)
-
-
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: build.py <workdir>")
@@ -27,7 +21,7 @@ def main():
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
         f"<title>{html.escape(meta['title'])}</title>\n"
-        f'<link href="{FONTS}" rel="stylesheet">\n<style>\n{css}</style>\n</head>\n<body>\n'
+        f'<style>\n{css}</style>\n</head>\n<body>\n'
         f"{body}\n<script>\n{base_js}</script>\n<script>\n{page_js}</script>\n</body>\n</html>\n"
     )
     print(draft)

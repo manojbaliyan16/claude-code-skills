@@ -14,6 +14,8 @@ The skill runs your real Python program, records which line called what, and bui
 | A diagram shows boxes but not the code | shows the calling line and the code for the current arrow |
 | An explanation might be guessed | takes callers and order from a recorded run |
 | Every page comes out looking different | uses one fixed template, only the data changes |
+| You want to see the real question, prompt or result | shows the values that went in and came out, when `values` is on |
+| A missing path looks like it does not exist | lists what did not run |
 
 ## How to use it
 
@@ -47,7 +49,7 @@ A server waits for input, so its scenario also defines `drive(tmp)`, which uses 
 
 ## Model, database and other outside calls
 
-Only your own files get a lane by default. To show calls into a library, such as a language model or a database, list it under `services` in the scenario. Each one gets its own lane, with an arrow out from your line and an arrow back for the reply. A service that is not listed does not appear. The format is in [SKILL.md](SKILL.md), and [examples/receipts.py](examples/receipts.py) lists a model and a database.
+Calls to common model, database, embedding and web libraries get their own lane, with an arrow out from your line and an arrow back for the reply. Add others under `services` in the scenario. The format is in [SKILL.md](SKILL.md).
 
 ## Numbering
 
@@ -60,20 +62,22 @@ Only your own files get a lane by default. To show calls into a library, such as
 
 - **Next** and **Prev**, or the Right and Left arrow keys
 - **Play**, with a slider for the seconds per step
-- click any arrow to jump to it
+- click any arrow to jump to it, or a stage name to jump to its start
+- type in the search box and press Enter to find a step by name, number, file or value
+- **Not run** lists functions that did not run and libraries with no lane
 - drag the divider to give the code more room
 - add `#12` to the address to open step 12
 
 ## Read this before running
 
 - **It really runs your program.** Point data folders at `{tmp}` in `env`, and replace paid or remote calls with stand-ins in `drive()`.
-- The page holds a copy of your code. Check it before you share it.
+- The page holds a copy of your code, and with `values` on, your data. Secrets are masked where they can be recognised, which can miss some. Check the page before you share it.
 - It shows only what the run exercised.
 
 ## Limits
 
-- Python only. A browser request can be linked to its JavaScript line by text search, and the page says so.
-- Tested on macOS. It should work on Linux. Windows is not supported.
+- Python only, and C extensions such as sqlite3 cannot be seen. A browser request can be linked to its JavaScript line by text search, and the page says so.
+- Developed and tested on macOS. Windows is not supported.
 
 ## Files
 

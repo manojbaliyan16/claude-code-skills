@@ -58,8 +58,7 @@ class Page(HTMLParser):
         for key in ("src", "href"):
             value = a.get(key) or ""
             if value.startswith(("http:", "https:", "//")) and tag != "a":
-                if not re.match(r"https://fonts\.(googleapis|gstatic)\.com", value):
-                    self.externals.append(value)
+                self.externals.append(value)
         classes = (a.get("class") or "").split()
         if tag == "section":
             self.sections.append(a.get("id"))
@@ -165,6 +164,32 @@ def code_line(line):
     return squash(re.sub(r"(^|\s+)#.*$", "", line))
 
 
+def plain(text):
+    """Text as compared between a claim and the page: one space between words."""
+    return squash(text).lower()
+
+
+def check_claims_on_page(page, claims):
+    """Each claim must quote the sentence it supports, so a reviewer can compare the two."""
+    for claim in claims:
+        label = claim.get("claim", "?")[:70]
+        sentence = plain(claim.get("on_page", ""))
+        if len(sentence) < 12:
+            fail("claims", f"give 'on_page', the exact sentence from the page, for claim: {label}")
+        elif sentence not in plain(" ".join(page.section_text.get(claim.get("section"), []))):
+            fail("claims", f"'on_page' text is not in section '{claim.get('section')}' for claim: {label}")
+    # Sentences nobody has sourced are listed, not failed: headings and instructions need no claim.
+    cited = [plain(c.get("on_page", "")) for c in claims if c.get("on_page")]
+    loose = []
+    for section, parts in page.section_text.items():
+        for sentence in re.split(r"(?<=[.!?])\s+", squash(" ".join(parts))):
+            low = sentence.lower()
+            if len(low.split()) >= 7 and low.endswith((".", "!", "?")) and not any(low in c or c in low for c in cited):
+                loose.append(f"{section}: {sentence[:80]}")
+    if loose:
+        warn("unsourced", f"{len(loose)} sentences have no claim, check each by eye, e.g. " + " | ".join(loose[:5]))
+
+
 def check_grounding(page, work, meta, sources):
     for n, pre in enumerate(page.pres, 1):
         attrs, label = pre["attrs"], f"code block {n}"
@@ -197,6 +222,7 @@ def check_grounding(page, work, meta, sources):
             fail("claims", f"unlisted source '{source}' for claim: {label}")
         elif len(quote) < 12 or quote not in squash(sources[source]):
             fail("claims", f"quote not found in {source} for claim: {label}")
+    check_claims_on_page(page, claims)
     covered = {c.get("section") for c in claims}
     for section in page.sections:
         if not section:
@@ -443,6 +469,14 @@ def review_problems(work, sha):
     given = [n.strip() for n in notes.values()]
     if len(given) != len(set(given)):
         problems.append("screenshot notes are repeated: say what each image shows")
+    claims_file = work / "claims.json"
+    claims = json.loads(claims_file.read_text()) if claims_file.exists() else []
+    verdicts = review.get("claims", {})
+    for claim in claims:
+        sentence = claim.get("on_page", "")
+        verdict = verdicts.get(sentence, {})
+        if verdict.get("verdict") != "agrees" or len(verdict.get("note", "").strip()) < 10:
+            problems.append(f"review.json claims needs verdict 'agrees' and a note for: {sentence[:70]}")
     if len(review.get("claims_reread", "").strip()) < 20:
         problems.append("claims_reread must say what the second read of prose against sources found")
     return problems

@@ -49,6 +49,14 @@ python3 ../../lesson-page/scripts/validate.py "$PWD/lesson"
 
 On Linux use `xdg-open` in place of `open`.
 
+## Tests
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+The lesson-page tests need Chrome or Chromium and are skipped without it.
+
 ## License
 
 [MIT](LICENSE)

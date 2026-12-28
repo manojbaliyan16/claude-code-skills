@@ -1,4 +1,4 @@
-"""Scenario for a web app (FastAPI and Gradio): load, open the page, upload a PDF, ask a question."""
+"""Scenario for a web app (FastAPI and Gradio): load, open the page, upload a PDF, ask, then ask a follow-up."""
 import time
 
 import httpx
@@ -9,8 +9,11 @@ CONFIG = {
     "entry": "app.py",
     "numbering": "comments",
     "out": "docs/call_walkthrough.html",
+    # Show what went into each function and came out. The run uses only made-up test data.
+    "values": True,
     # A temporary database, a spare port, and no public link.
-    "env": {"CHAT_DB_DIR": "{tmp}/db", "GRADIO_SERVER_PORT": "7911", "SHARE": "0", "TRACE": "0"},
+    "env": {"CHAT_DB_DIR": "{tmp}/db", "GRADIO_SERVER_PORT": "7911", "SHARE": "0", "TRACE": "0",
+            "GRADIO_ANALYTICS_ENABLED": "False"},
     "exclude": ["howitworks"],
     "include": ["app.py:Question"],
     "services": [
@@ -40,6 +43,18 @@ CONFIG = {
 }
 
 
+def describe(value):
+    """Text for the library objects that pass through: prompts, model replies and passages."""
+    kind = type(value).__name__
+    if kind == "ChatPromptValue":
+        return "\n".join(message.content for message in value.to_messages())
+    if kind in ("AIMessage", "AIMessageChunk"):
+        return repr(value.content)
+    if kind == "Document":
+        return f"passage from {value.metadata.get('file')}, page {value.metadata.get('page')}: {value.page_content[:200]!r}"
+    return None
+
+
 def drive(tmp):
     """Uses the running app the way the browser does. The model is a stand-in, so no key or quota is used."""
     url = "http://127.0.0.1:7911"
@@ -52,8 +67,11 @@ def drive(tmp):
     from langchain_core.language_models import FakeListChatModel
     from chat_pdf import handlers
     real = handlers.get_llm
-    handlers.get_llm = lambda key=None: real("not-a-real-key") and FakeListChatModel(
-        responses=["Refunds are accepted within 30 days of purchase."])
+    # One stand-in for the whole run, so its replies come in order: answer, rewrite, answer.
+    stand_in = FakeListChatModel(responses=["Refunds are accepted within 30 days of purchase.",
+                                            "What is the refund policy for sale items?",
+                                            "Sale items follow the same refund policy."])
+    handlers.get_llm = lambda key=None: real("not-a-real-key") and stand_in
     with httpx.Client(base_url=url, timeout=300) as client:
         client.get("/"); client.get("/api/session"); client.get("/api/documents")
         with open("tests/data/shop_policy.pdf", "rb") as pdf:

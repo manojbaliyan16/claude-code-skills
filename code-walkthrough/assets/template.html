@@ -6,7 +6,10 @@
 *{box-sizing:border-box} body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
 header{border-bottom:1px solid var(--line);padding:10px 16px} h1{font-size:17px;margin:0 0 6px}
 button{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer;margin-right:6px}
-.key{margin-left:10px} .key b{margin-right:12px}
+.key{margin-left:10px} .key b{margin-right:12px;cursor:pointer}
+#find{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;margin:0 6px;width:190px}
+.doc{margin:6px 0 0;padding:8px 12px;border-left:3px solid #eb9b34;background:var(--panel)}
+pre.data div{white-space:pre-wrap;overflow-wrap:anywhere;width:auto} li{font:12.5px/1.6 ui-monospace,Menlo,monospace}
 #split{flex:1;display:flex;min-height:0} #wrap{flex:1 1 55%;overflow:auto;min-width:0} #drag{width:6px;cursor:col-resize;background:var(--line)}
 aside{width:46%;overflow:auto;padding:12px 16px} h2{font-size:15px;margin:0 0 4px} h3{font-size:12px;color:var(--mut);margin:14px 0 5px}
 pre{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 0;overflow:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace}
@@ -16,7 +19,7 @@ svg{display:block;font:12px system-ui,sans-serif} svg text{fill:var(--fg)}
 .step{cursor:pointer;opacity:.3} .step.done,.step.cur{opacity:1} .step.cur text{font-weight:800} .step.cur path{stroke-width:5} .hitbox{fill:transparent}
 </style></head><body>
 <header><h1 id="title"></h1>
-<button id="play">Play</button><button id="prev">Prev</button><button id="next">Next</button><button id="all">Show all</button>
+<button id="play">Play</button><button id="prev">Prev</button><button id="next">Next</button><button id="all">Show all</button><button id="gaps">Not run</button><input id="find" type="search" placeholder="Find a step, then Enter">
 Seconds per step <input id="speed" type="range" min="1" max="12" step="0.5" value="4"> <span id="spv">4 s</span> <span id="at"></span>
 <span class="key"></span></header>
 <div id="split"><div id="wrap"><svg id="dg"></svg></div><div id="drag"></div><aside id="code">Press Play, Next or the Right arrow key, or click any arrow.</aside></div>
@@ -87,6 +90,7 @@ function show(i) {
   const o = steps[i], s = S[i], c = s.caller;
   steps.forEach((x, j) => x.g.setAttribute("class", "step" + (j < i ? " done" : j === i ? " cur" : "")));
   pane.innerHTML = `<h2 style="color:${o.col}">${s.label} ${esc(s.text)}</h2>` + (s.why ? `<div>${esc(s.why)}</div>` : "") +
+    (s.doc ? `<div class="doc">${esc(s.doc)}</div>` : "") + values(s) +
     (c ? `<h3>${s.reply ? "THE REPLY RETURNS TO" : "CALLED FROM"} ${c.file}, line ${c.line}</h3>` + code(c.code, c.start, c.line) : "") +
     (s.service ? `<h3>${s.reply ? "COMES BACK FROM" : "GOES TO"} ${esc(s.service)}</h3><div>Library code, not part of this project: ${esc(s.library)}, ${esc(s.name)}(), line ${s.start}.</div>`
       : `<h3>CODE THAT RUNS: ${s.file}, line ${s.start}</h3>` + code(s.code, s.start, s.hit || 0)) +
@@ -101,6 +105,33 @@ function show(i) {
   raf = requestAnimationFrame(move);
   history.replaceState(null, "", "#" + (i + 1));
 }
+/* What went in and came out, for the first few times this step ran. */
+function values(s) {
+  if (!s.calls || !s.calls.length) return "";
+  return s.calls.map((c, k) => {
+    const rows = c.args.map(([n, v]) => `${n} = ${v}`);
+    if (c.result !== null) rows.push(`${s.reply ? "reply" : "returned"} = ${c.result}`);
+    if (!rows.length) return "";
+    return `<h3>DATA IN THIS RUN${s.calls.length > 1 ? `, call ${k + 1}` : ""}</h3><pre class="data">${rows.map(r => `<div>${esc(r)}</div>`).join("")}</pre>`;
+  }).join("");
+}
+document.getElementById("gaps").onclick = () => {
+  stop();
+  pane.innerHTML = "<h2>What is not on the diagram</h2>" + (Object.entries(D.notrun).filter(([, items]) => items.length)
+    .map(([title, items]) => `<h3>${esc(title).toUpperCase()} (${items.length})</h3><ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("") || "Everything ran and is shown.");
+};
+/* Enter jumps to the next step that matches, by its number, name, text, file or data. */
+const find = document.getElementById("find");
+find.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !find.value.trim()) return;
+  const q = find.value.trim().toLowerCase();
+  for (let k = 1; k <= S.length; k++) {
+    const i = (cur + k + S.length) % S.length, s = S[i];
+    if ([s.label, s.name, s.text, s.file, s.doc, JSON.stringify(s.calls)].join(" ").toLowerCase().includes(q)) { stop(); show(i); return; }
+  }
+  document.getElementById("at").textContent = " no match";
+});
+document.querySelectorAll(".key b").forEach(b => b.onclick = () => { stop(); show(S.findIndex(s => s.stage === b.textContent)); });
 const stop = () => { clearInterval(timer); timer = null; play.textContent = "Play"; };
 const step = d => show(Math.max(0, Math.min(S.length - 1, cur + d)));
 const tick = () => cur >= S.length - 1 ? stop() : step(1);
@@ -109,7 +140,7 @@ speed.oninput = () => { document.getElementById("spv").textContent = speed.value
 document.getElementById("next").onclick = () => { stop(); step(1); };
 document.getElementById("prev").onclick = () => { stop(); step(-1); };
 document.getElementById("all").onclick = () => { stop(); cancelAnimationFrame(raf); dot.setAttribute("cx", -20); steps.forEach(x => x.g.setAttribute("class", "step done")); };
-addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); stop(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); stop(); step(-1); } });
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowRight") { e.preventDefault(); stop(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); stop(); step(-1); } });
 /* Drag the divider to give the diagram or the code more room. */
 const drag = document.getElementById("drag");
 drag.onpointerdown = e => { drag.setPointerCapture(e.pointerId); drag.onpointermove = m => pane.style.width = Math.max(280, innerWidth - m.clientX) + "px"; };

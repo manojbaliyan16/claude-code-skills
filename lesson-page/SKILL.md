@@ -71,7 +71,7 @@ Work in a folder that survives the session (a git-ignored folder in the project,
 | `page.json` | `title`, `source_root` (absolute path), `sources` (list), optional `authored_numbers` `{"45": "reading time estimate"}`, `sections_without_claims` |
 | `body.html` | everything inside `<body>`, built from `references/components.md` |
 | `page.js` | simulator code, one small isolated function per simulator |
-| `claims.json` | `[{"section": "memory", "claim": "...", "source": "notes.md", "quote": "exact text"}]` |
+| `claims.json` | `[{"section": "memory", "claim": "...", "on_page": "exact sentence on the page", "source": "notes.md", "quote": "exact text"}]` |
 | `tests.js` | assertions for every simulator |
 | `coverage.json` | where each inventory item and extra topic appears |
 
@@ -110,10 +110,16 @@ Do not weaken a check, delete a test, or add an `authored_numbers` entry just to
 
 Open **every** image in `<workdir>/shots/` with Read, including `end-*.png`, which show each demo after use. Set `page.json` `end_states` as `{"name": ["sim-id", "set('#q','1');click('#go')"]}` for states the default (pressing the first button 20 times) does not reach, such as a failing case. Look for clipped or overlapping text, unreadable colours, empty boxes, broken diagrams and a wrapped nav bar. Then reread the visible prose against the sources: the scripts check that quotes exist, not that your sentences agree with them.
 
-Write `review.json`:
+Then judge each claim: read its `quote` in the source around it, and decide whether `on_page` says the same
+thing and no more. A quote that merely exists is not enough. If it says more, or something else, fix the page.
+Also read every sentence the validator lists as `unsourced`, and either add a claim or cut it.
+
+Write `review.json`, with one entry in `claims` for each claim, keyed by its `on_page` sentence:
 
 ```json
-{"sha": "<from validator>", "screenshots": {"390-01.png": "what you saw"}, "claims_reread": "what the second read found"}
+{"sha": "<from validator>", "screenshots": {"390-01.png": "what you saw"},
+ "claims": {"the sentence on the page": {"verdict": "agrees", "note": "why the quote supports it"}},
+ "claims_reread": "what the second read found"}
 ```
 
 Note only what you actually looked at. Any change to the draft changes the sha and requires a new review.

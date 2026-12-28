@@ -5,4 +5,5 @@ CONFIG = {
     "entry": "app.py",
     "numbering": "trace",
     "out": "walkthrough.html",
+    "values": True,
 }

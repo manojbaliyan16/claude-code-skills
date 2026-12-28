@@ -3,18 +3,21 @@
   "section": "flow",
   "claim": "main prints the total",
   "source": "app.py",
-  "quote": "print(f\"Total: {total(BASKET)}\")"
+  "quote": "print(f\"Total: {total(BASKET)}\")",
+  "on_page": "Running app.py calls main, which asks total for the bill."
  },
  {
   "section": "code",
   "claim": "prices",
   "source": "pricing.py",
-  "quote": "PRICES = {\"tea\": 120, \"bread\": 45}"
+  "quote": "PRICES = {\"tea\": 120, \"bread\": 45}",
+  "on_page": "PRICES holds the price of each item."
  },
  {
   "section": "try",
   "claim": "price looks up one price",
   "source": "pricing.py",
-  "quote": "Look up one price."
+  "quote": "Look up one price.",
+  "on_page": "Price of one item"
  }
 ]
