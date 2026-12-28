@@ -42,6 +42,11 @@ One page, always the same design. Only the data changes. The design lives in `as
 | `triggers` | `"file:function": [file, regex]` for callers Python cannot see |
 | `stages` | `[title, "file:function"]`, the first with `null`. `file:__main__` is the start block |
 | `you` | Name and subtitle of the first lane |
+| `services` | Outside services to give their own lane, see below |
 | `lanes` | `file: [subtitle, colour]`, in left to right order. Other files follow in run order |
+
+## Outside services
+
+A language model, database or web API has no file in the project, so it gets no lane unless it is listed in `services`. Each entry: `name`, `short` (step label prefix), `sub`, `colour`, `path` (part of the library's file path), `functions` (the library functions to watch), `returns` (those whose reply gets an arrow back) and `note` (shown with the step, for example that a stand-in answered). Always look for such services when reading the code and list them. Find `path` and `functions` in the installed library, do not guess them. Only calls that happened in the run appear, so make `drive()` reach them, for example with a follow-up question.
 
 `drive(tmp)` is for programs that wait, such as servers: wait until ready, then use it as a user would. It runs while the program runs, and the page is built when it returns. Omit it for commands that finish by themselves.

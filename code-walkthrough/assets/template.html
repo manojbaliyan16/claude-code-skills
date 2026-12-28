@@ -32,9 +32,10 @@ const base = f => f.split("/").pop(), lane = new Set(LANES.map(l => l[0]));
 /* Who points at whom: the caller's file, or the same file for a later block or a step inside a function. */
 let y = TOP, stage = "";
 const rows = S.map(s => {
-  const to = s.file;
+  let to = s.lane_to || s.file;
   let from = s.caller && lane.has(s.caller.file) ? s.caller.file : "you";
   if (s.hit || (!s.name && seen.has(to))) from = to;
+  if (s.lane_from) from = s.lane_from;
   seen.add(to);
   const band = s.stage !== stage; stage = s.stage;
   if (band) y += 44;
@@ -65,7 +66,7 @@ const steps = rows.map(({s, from, to, y, band}, i) => {
   const path = el("path", {d: self ? `M${a} ${y-6} h34 v16 h-34` : `M${a} ${y+6} H${b}`, fill:"none", stroke:col, "stroke-width":2.6}, g);
   const dir = self ? -1 : b > a ? 1 : -1;
   el("path", {d:`M${b} ${self?y+10:y+6} l${-9*dir} -4.5 v9 z`, fill:col}, g);
-  const label = `${s.label}  ${s.name ? s.name + "()" : from === to ? s.text.split(/[.,:]/)[0].slice(0, 34) : "import " + base(to)}`;
+  const label = `${s.label}  ${s.reply ? "reply" : s.name ? s.name + "()" : from === to ? s.text.split(/[.,:]/)[0].slice(0, 34) : "import " + base(to)}`;
   const t = el("text", {x:self ? a+42 : (a+b)/2, y:self ? y+6 : y, "text-anchor":self ? "start" : "middle"}, g);
   t.textContent = label;
   Object.assign(t.style, {fill:col, fontWeight:600, stroke:"var(--bg)", strokeWidth:"4px", paintOrder:"stroke"});
@@ -86,8 +87,9 @@ function show(i) {
   const o = steps[i], s = S[i], c = s.caller;
   steps.forEach((x, j) => x.g.setAttribute("class", "step" + (j < i ? " done" : j === i ? " cur" : "")));
   pane.innerHTML = `<h2 style="color:${o.col}">${s.label} ${esc(s.text)}</h2>` + (s.why ? `<div>${esc(s.why)}</div>` : "") +
-    (c ? `<h3>CALLED FROM ${c.file}, line ${c.line}</h3>` + code(c.code, c.start, c.line) : "") +
-    `<h3>CODE THAT RUNS: ${s.file}, line ${s.start}</h3>` + code(s.code, s.start, s.hit || 0) +
+    (c ? `<h3>${s.reply ? "THE REPLY RETURNS TO" : "CALLED FROM"} ${c.file}, line ${c.line}</h3>` + code(c.code, c.start, c.line) : "") +
+    (s.service ? `<h3>${s.reply ? "COMES BACK FROM" : "GOES TO"} ${esc(s.service)}</h3><div>Library code, not part of this project: ${esc(s.library)}, ${esc(s.name)}(), line ${s.start}.</div>`
+      : `<h3>CODE THAT RUNS: ${s.file}, line ${s.start}</h3>` + code(s.code, s.start, s.hit || 0)) +
     (s.also.length ? `<h3>ALSO CALLED FROM</h3>${s.also.map(esc).join("<br>")}` : "");
   pane.scrollTop = 0;
   document.getElementById("at").textContent = ` step ${i+1} of ${S.length}`;

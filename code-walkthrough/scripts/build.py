@@ -18,6 +18,8 @@ PALETTE = ["#1565c0", "#6a1b9a", "#6d4c41", "#00838f", "#2e7d32", "#558b2f", "#8
 STAGE_COLOURS = ["#3949ab", "#00796b", "#0d63d6", "#1b7f3b", "#7b1fe0", "#c2185b", "#d84315"]
 MARK = re.compile(r"^\s*# (\([0-9]+\)|[\u2460-\u2473\u3251-\u325f\u32b1-\u32bf]) (.*)$")
 calls, loaded, order = {}, {}, []
+# Outside services (a model, a database): which to watch, what was seen, and when each function first ran.
+services, seen, first_run, clock = [], {}, {}, [0]
 
 
 def rel(code):
@@ -32,9 +34,37 @@ def rel(code):
     return p[len(str(ROOT)) + 1:]
 
 
+def project_caller(frame):
+    """The nearest project frame above this one, or None."""
+    back = frame.f_back
+    while back and not rel(back.f_code):
+        back = back.f_back
+    return back
+
+
+def watch_service(frame):
+    """Records a call from a project line into a watched library, once for each line."""
+    code = frame.f_code
+    for n, service in enumerate(services):
+        if code.co_name in service["functions"] and service["path"] in code.co_filename:
+            back = project_caller(frame)
+            if not back:
+                return
+            key = (n, rel(back.f_code), back.f_lineno)
+            if key not in seen:
+                clock[0] += 1
+                library = code.co_filename.split("site-packages/")[-1]
+                seen[key] = (clock[0], code.co_name, library, code.co_firstlineno)
+            return
+
+
 def watch(frame, event, arg):
     """Records who called each project function, which line imported each file, and the order."""
-    if event != "call" or not (f := rel(frame.f_code)):
+    if event != "call":
+        return
+    if not (f := rel(frame.f_code)):
+        if services:
+            watch_service(frame)
         return
     back = frame.f_back
     while back and not rel(back.f_code):
@@ -47,6 +77,8 @@ def watch(frame, event, arg):
             order.append((f, None))
     elif not name.startswith("<"):
         if (f, name) not in calls:
+            clock[0] += 1
+            first_run[(f, name)] = clock[0]
             calls[(f, name)] = []
             order.append((f, name))
         if src and src not in calls[(f, name)]:
@@ -174,6 +206,39 @@ def from_trace(files, cfg):
     return steps
 
 
+def add_services(steps):
+    """Puts each call to an outside service after the last step that had run before it."""
+    for (n, f, line), (when, name, library, at) in sorted(seen.items(), key=lambda x: x[1][0]):
+        service = services[n]
+        holders = [i for i, s in enumerate(steps) if s["file"] == f and s["start"] <= s.get("hit", s["start"]) <= line
+                   and line < s["start"] + len(s["code"])]
+        if not holders:
+            continue
+        i = holders[-1] + 1
+        while i < len(steps):
+            s = steps[i]
+            if s.get("service"):
+                if s["when"] > when:
+                    break
+            elif s.get("hit"):
+                if s["file"] == f and s["start"] <= line < s["start"] + len(s["code"]) and s["hit"] > line:
+                    break
+            elif first_run.get((s["file"], s["name"]), when + 1) > when:
+                break
+            i += 1
+        count = 1 + sum(1 for s in steps if s.get("service") == service["name"] and not s.get("reply"))
+        lane = "service:" + service["name"]
+        out = {"file": f, "name": name, "from": (f, line), "also": [], "service": service["name"], "when": when,
+               "label": f"{service['short']}{count}", "n": 0, "start": at, "library": library,
+               "lane_from": f, "lane_to": lane, "text": f"{service['name']}: {name}()",
+               "why": service.get("note", ""), "code": []}
+        new = [out]
+        if name in service.get("returns", []):
+            new.append({**out, "reply": True, "label": out["label"] + " back", "lane_from": lane, "lane_to": f,
+                        "text": f"{service['name']} replies to {name}()"})
+        steps[i:i] = new
+
+
 def build(cfg):
     """Turns the recorded run into the page."""
     skip = cfg.get("exclude", [])
@@ -182,6 +247,7 @@ def build(cfg):
     files.sort(key=lambda f: (f != entry, f))
     steps = (from_comments if cfg["numbering"] == "comments" else from_trace)(files, cfg)
     assert steps, "No steps. Check that the run reached the code, and that the numbering setting is right."
+    add_services(steps)
 
     # Triggers Python cannot see, such as a browser request: found by text search and labelled as such.
     for s in steps:
@@ -220,12 +286,15 @@ def build(cfg):
         s["depth"] = min(depth.get(i, 0), 6)
 
     given = cfg.get("lanes", {})
-    used = {s["file"] for s in steps}
-    ids = [f for f in given if f in used] + [f for f in dict.fromkeys(s["file"] for s in steps) if f not in given]
+    used = {s["file"] for s in steps if not s.get("service")}
+    ids = [f for f in given if f in used] + [f for f in dict.fromkeys(s["file"] for s in steps if not s.get("service")) if f not in given]
     lanes = [["you", *cfg.get("you", ["You", "who starts it"]), "#546e7a"]]
     for i, f in enumerate(ids):
         sub, colour = given.get(f, [str(Path(f).parent) if "/" in f else "project root", PALETTE[i % len(PALETTE)]])
         lanes.append([f, Path(f).name, sub, colour])
+    for service in services:
+        if any(s.get("service") == service["name"] for s in steps):
+            lanes.append(["service:" + service["name"], service["name"], service["sub"], service["colour"]])
     data = {"title": cfg["title"], "steps": steps, "lanes": lanes,
             "phases": {title: STAGE_COLOURS[i % len(STAGE_COLOURS)] for i, (title, _) in enumerate(stages)}}
     out = ROOT / cfg["out"]
@@ -242,6 +311,7 @@ def main():
     """Sets up a safe environment, runs the project under the recorder, then builds the page."""
     scenario = runpy.run_path(str(SCENARIO))
     cfg, drive = scenario["CONFIG"], scenario.get("drive")
+    services.extend(cfg.get("services", []))
     tmp = tempfile.mkdtemp(prefix="walkthrough-")
     for key, value in cfg.get("env", {}).items():
         os.environ[key] = value.replace("{tmp}", tmp)

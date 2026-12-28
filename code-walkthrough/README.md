@@ -45,6 +45,10 @@ CONFIG = {
 
 A server waits for input, so its scenario also defines `drive(tmp)`, which uses the app the way a user would. [examples/receipts.py](examples/receipts.py) is a full one for a web app. It is for reference: it belongs to [Receipts](https://github.com/manojbaliyan16/ai-infuse) and needs a test PDF that is not published. All settings are listed in [SKILL.md](SKILL.md).
 
+## Model, database and other outside calls
+
+Only your own files get a lane by default. To show calls into a library, such as a language model or a database, list it under `services` in the scenario. Each one gets its own lane, with an arrow out from your line and an arrow back for the reply. A service that is not listed does not appear. The format is in [SKILL.md](SKILL.md), and [examples/receipts.py](examples/receipts.py) lists a model and a database.
+
 ## Numbering
 
 | `numbering` | Steps are |

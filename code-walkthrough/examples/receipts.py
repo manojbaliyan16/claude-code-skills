@@ -13,13 +13,22 @@ CONFIG = {
     "env": {"CHAT_DB_DIR": "{tmp}/db", "GRADIO_SERVER_PORT": "7911", "SHARE": "0", "TRACE": "0"},
     "exclude": ["howitworks"],
     "include": ["app.py:Question"],
+    "services": [
+        {"name": "Language model", "short": "LLM", "sub": "stand-in in this run", "colour": "#c2185b",
+         "path": "langchain_core/language_models/", "functions": ["invoke", "stream"], "returns": ["invoke", "stream"],
+         "note": "A stand-in answered in this run. With your key, this call goes to the real model."},
+        {"name": "Chroma database", "short": "DB", "sub": "vector store", "colour": "#00695c",
+         "path": "langchain_chroma/", "functions": ["add_texts", "get", "delete", "similarity_search_with_score"],
+         "returns": ["get", "similarity_search_with_score"], "note": "A temporary database was used in this run."},
+    ],
     "triggers": {"app.py:session": ["web/app.js", r'api\("/api/session"'],
                  "app.py:list_documents": ["web/app.js", r'api\("/api/documents"\)'],
                  "app.py:upload": ["web/app.js", r'api\("/api/documents", \{ method: "POST"'],
                  "app.py:page": ["web/app.js", r"/api/page\?"],
                  "app.py:ask": ["web/app.js", r'fetch\("/api/ask"']},
     "stages": [["1. Loading the files", None], ["Start the program", "app.py:__main__"], ["2. Open the page", "app.py:home"],
-               ["3. Upload a PDF", "app.py:upload"], ["4. Ask a question", "app.py:Question"]],
+               ["3. Upload a PDF", "app.py:upload"], ["4. Ask a question", "app.py:Question"],
+               ["5. A follow-up question", "chat_pdf/answering/answer.py:invoke"]],
     "you": ["You / browser", "terminal, app.js"],
     "lanes": {"app.py": ["server routes", "#1565c0"], "chat_pdf/handlers.py": ["actions", "#6a1b9a"],
               "chat_pdf/answering/graph.py": ["relationships", "#6d4c41"], "chat_pdf/documents/pages.py": ["PDF pages", "#00838f"],
@@ -51,3 +60,6 @@ def drive(tmp):
             client.post("/api/documents", files={"files": ("shop_policy.pdf", pdf, "application/pdf")}).raise_for_status()
         client.get("/api/documents"); client.get("/api/page", params={"file": "shop_policy.pdf", "number": 1})
         assert '"done": true' in client.post("/api/ask", json={"question": "What is the refund policy?"}).text
+        history = [{"role": "user", "content": "What is the refund policy?"},
+                   {"role": "assistant", "content": "Refunds are accepted within 30 days of purchase."}]
+        assert '"done": true' in client.post("/api/ask", json={"question": "And for sale items?", "history": history}).text
