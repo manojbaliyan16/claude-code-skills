@@ -1,0 +1,50 @@
+<div id="progress"></div>
+<div id="topnav"><div class="wrap"><div class="brand">Toy <b>shop</b></div><nav><a href="#flow">Flow</a><a href="#code">Code</a><a href="#try">Try it</a></nav></div></div>
+<header class="hero"><div class="wrap"><span class="kicker"><span class="dot"></span> Code lesson</span>
+<h1 class="title">From basket to <em>bill</em>.</h1><p class="lede">A tiny shop that prints what a basket costs.</p>
+<div class="hero-meta"><span class="chip">Two files</span></div>
+<div class="promise"><b>After this page you can</b><p>Say which function looks up a price and which adds up the basket.</p></div></div></header>
+<section class="block reveal" id="flow"><div class="wrap"><div class="sec-head accent"><div class="sec-num">1</div><div><div class="sec-time">Block 1</div><h2>The <em>flow</em></h2></div></div>
+<p class="big-p">Running app.py calls main, which asks total for the bill.</p>
+<div class="arch"><div class="arch-box c1"><b>main</b><small>app.py</small></div><div class="arch-arrow">&rarr;</div><div class="arch-box c2"><b>total</b><small>pricing.py</small></div><div class="arch-arrow">&rarr;</div><div class="arch-box c5"><b>price</b><small>pricing.py</small></div></div>
+<div class="flow"><div class="step"><div class="n">1</div><div><b>main</b><p>Prints the total of BASKET.</p></div></div><div class="step"><div class="n">2</div><div><b>total</b><p>Adds up the basket.</p></div></div></div>
+<div class="analogy teal"><div class="ico">ex</div><div><b>Example: a till</b><p>Think of a cashier reading one label at a time.</p></div></div>
+<div class="note"><div class="ico">!</div><div><b>Watch for this</b><p>An item with no price raises ValueError.</p></div></div></div></section>
+<section class="block reveal" id="code"><div class="wrap"><div class="sec-head"><div class="sec-num">2</div><div><div class="sec-time">Block 2</div><h2>The <em>code</em></h2></div></div>
+<div class="def"><div class="lab">setting</div><p>PRICES holds the price of each item. BASKET is what is bought.</p></div>
+<div class="code"><div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>app.py</span></div><pre data-source="app.py">"""A tiny shop: print the bill for a basket."""
+from pricing import total
+
+BASKET = ["tea", "tea", "bread"]
+
+
+def main():
+    """Print what the basket costs."""
+    print(f"Total: {total(BASKET)}")
+
+
+if __name__ == "__main__":
+    main()
+</pre></div><div class="code"><div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>pricing.py</span></div><pre data-source="pricing.py">"""Prices and the bill."""
+
+PRICES = {"tea": 120, "bread": 45}
+
+
+def price(item):
+    """Look up one price."""
+    if item not in PRICES:
+        raise ValueError(f"No price for {item}")
+    return PRICES[item]
+
+
+def total(basket):
+    """Add up the basket."""
+    return sum(price(item) for item in basket)
+</pre></div>
+<div class="tbl-wrap"><table class="tbl"><tr><th>Item</th><th>Price</th></tr><tr><td>tea</td><td>120</td></tr><tr><td>bread</td><td>45</td></tr></table></div></div></section>
+<section class="block reveal" id="try"><div class="wrap"><div class="sec-head accent"><div class="sec-num">3</div><div><div class="sec-time">Block 3</div><h2>Try <em>it</em></h2></div></div>
+<div class="sim" id="sim-price"><div class="sim-head"><div class="t"><span class="live">Try it</span> Price of one item</div><div class="hint">pick an item</div></div>
+<div class="sim-body"><label class="lbl" for="item">Item</label><select class="text" id="item"><option>tea</option><option>bread</option></select>
+<div class="row2"><button class="btn" id="go">Look up</button><button class="btn ghost" id="reset">Reset</button></div>
+<div class="react-stage" id="out"></div></div></div></div></section>
+<footer><div class="wrap"><p class="small">The demo copies the PRICES table. It does not run Python.</p></div></footer>

@@ -1,0 +1,2 @@
+{"title": "Toy shop: how the bill is made", "source_root": "..", "sources": [],
+ "inventory": {"root": ".", "include": ["app.py", "pricing.py"]}}

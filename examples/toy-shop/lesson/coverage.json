@@ -1,0 +1,30 @@
+{
+ "items": {
+  "file:app.py": {
+   "section": "code",
+   "shows": "A tiny shop: print the bill"
+  },
+  "function:app.py:main": {
+   "section": "code"
+  },
+  "constant:app.py:BASKET": {
+   "section": "code"
+  },
+  "file:pricing.py": {
+   "section": "code",
+   "shows": "Prices and the bill"
+  },
+  "function:pricing.py:price": {
+   "section": "code"
+  },
+  "function:pricing.py:total": {
+   "section": "code"
+  },
+  "error:pricing.py:No price for": {
+   "section": "code"
+  },
+  "constant:pricing.py:PRICES": {
+   "section": "code"
+  }
+ }
+}

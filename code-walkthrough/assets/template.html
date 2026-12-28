@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#fff;--fg:#17202a;--mut:#64707d;--line:#d5dbe1;--panel:#f5f7f9;--hit:#fff0bf;--com:#2e7d32}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--fg:#e6ebf0;--mut:#98a4b0;--line:#2c3742;--panel:#171e26;--hit:#4a3a10;--com:#8fbc8f}}
+*{box-sizing:border-box} body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);padding:10px 16px} h1{font-size:17px;margin:0 0 6px}
+button{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer;margin-right:6px}
+.key{margin-left:10px} .key b{margin-right:12px}
+#split{flex:1;display:flex;min-height:0} #wrap{flex:1 1 55%;overflow:auto;min-width:0} #drag{width:6px;cursor:col-resize;background:var(--line)}
+aside{width:46%;overflow:auto;padding:12px 16px} h2{font-size:15px;margin:0 0 4px} h3{font-size:12px;color:var(--mut);margin:14px 0 5px}
+pre{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 0;overflow:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace}
+pre div{padding:0 10px;white-space:pre;width:max-content;min-width:100%} pre i{display:inline-block;width:38px;color:var(--mut);font-style:normal;user-select:none}
+pre .hit{background:var(--hit);box-shadow:inset 3px 0 #eb9b34} pre .c{color:var(--com)}
+svg{display:block;font:12px system-ui,sans-serif} svg text{fill:var(--fg)}
+.step{cursor:pointer;opacity:.3} .step.done,.step.cur{opacity:1} .step.cur text{font-weight:800} .step.cur path{stroke-width:5} .hitbox{fill:transparent}
+</style></head><body>
+<header><h1 id="title"></h1>
+<button id="play">Play</button><button id="prev">Prev</button><button id="next">Next</button><button id="all">Show all</button>
+Seconds per step <input id="speed" type="range" min="1" max="12" step="0.5" value="4"> <span id="spv">4 s</span> <span id="at"></span>
+<span class="key"></span></header>
+<div id="split"><div id="wrap"><svg id="dg"></svg></div><div id="drag"></div><aside id="code">Press Play, Next or the Right arrow key, or click any arrow.</aside></div>
+<script>
+const D = __DATA__;
+const S = D.steps, LANES = D.lanes, PHASE = D.phases;
+document.title = document.getElementById("title").textContent = D.title;
+const W = 132, H = 46, TOP = 70, X = {}, svg = document.getElementById("dg"), seen = new Set();
+LANES.forEach((l, i) => X[l[0]] = 70 + i * W);
+const el = (tag, attrs, parent) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).append(e); return e; };
+const base = f => f.split("/").pop(), lane = new Set(LANES.map(l => l[0]));
+
+/* Who points at whom: the caller's file, or the same file for a later block or a step inside a function. */
+let y = TOP, stage = "";
+const rows = S.map(s => {
+  const to = s.file;
+  let from = s.caller && lane.has(s.caller.file) ? s.caller.file : "you";
+  if (s.hit || (!s.name && seen.has(to))) from = to;
+  seen.add(to);
+  const band = s.stage !== stage; stage = s.stage;
+  if (band) y += 44;
+  const row = {s, from, to, y, band};
+  y += H;
+  return row;
+});
+const width = 70 + (LANES.length - 1) * W + 250, height = y + 30;
+svg.setAttribute("width", width); svg.setAttribute("height", height);
+const heads = el("g", {});
+LANES.forEach(([id, name, sub, col]) => {
+  el("rect", {x:X[id]-W/2+3, y:0, width:W-6, height:height, fill:col, "fill-opacity":.07});
+  el("line", {x1:X[id], x2:X[id], y1:50, y2:height, stroke:col, "stroke-opacity":.5, "stroke-width":2});
+  el("rect", {x:X[id]-W/2+4, y:6, width:W-8, height:42, rx:6, fill:col}, heads);
+  el("text", {x:X[id], y:25, "text-anchor":"middle", "font-weight":700}, heads).textContent = name;
+  el("text", {x:X[id], y:40, "text-anchor":"middle", "font-size":11}, heads).textContent = sub;
+});
+heads.querySelectorAll("text").forEach(t => t.style.fill = "#fff");
+const steps = rows.map(({s, from, to, y, band}, i) => {
+  const col = PHASE[s.stage];
+  if (band) {
+    el("rect", {x:4, y:y-40, width:width-8, height:22, rx:4, fill:col});
+    el("text", {x:14, y:y-25, "font-weight":700}).textContent = s.stage;
+    svg.lastChild.style.fill = "#fff";
+  }
+  const g = el("g", {class:"step"}), a = X[from], b = X[to], self = from === to;
+  el("rect", {class:"hitbox", x:Math.min(a, b)-10, y:y-18, width:Math.abs(b-a)+(self?240:20), height:H-4}, g);
+  const path = el("path", {d: self ? `M${a} ${y-6} h34 v16 h-34` : `M${a} ${y+6} H${b}`, fill:"none", stroke:col, "stroke-width":2.6}, g);
+  const dir = self ? -1 : b > a ? 1 : -1;
+  el("path", {d:`M${b} ${self?y+10:y+6} l${-9*dir} -4.5 v9 z`, fill:col}, g);
+  const label = `${s.label}  ${s.name ? s.name + "()" : from === to ? s.text.split(/[.,:]/)[0].slice(0, 34) : "import " + base(to)}`;
+  const t = el("text", {x:self ? a+42 : (a+b)/2, y:self ? y+6 : y, "text-anchor":self ? "start" : "middle"}, g);
+  t.textContent = label;
+  Object.assign(t.style, {fill:col, fontWeight:600, stroke:"var(--bg)", strokeWidth:"4px", paintOrder:"stroke"});
+  g.addEventListener("click", () => { stop(); show(i); });
+  return {g, path, y, a, b, col};
+});
+const dot = el("circle", {r:6, cx:-20, cy:-20});
+svg.append(heads);
+const wrap = document.getElementById("wrap"), pane = document.getElementById("code"), play = document.getElementById("play"), speed = document.getElementById("speed");
+wrap.addEventListener("scroll", () => heads.setAttribute("transform", `translate(0 ${wrap.scrollTop})`));
+document.querySelector(".key").innerHTML = Object.entries(PHASE).map(([k, c]) => `<b style="color:${c}">${k}</b>`).join("");
+
+const esc = t => t.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const code = (lines, start, hit) => "<pre>" + lines.map((l, k) => `<div class="${start+k===hit?"hit":""}${/^\s*(#|\/\/)/.test(l)?" c":""}"><i>${start+k}</i>${esc(l)||" "}</div>`).join("") + "</pre>";
+let cur = -1, timer = null, raf = 0;
+function show(i) {
+  cur = i;
+  const o = steps[i], s = S[i], c = s.caller;
+  steps.forEach((x, j) => x.g.setAttribute("class", "step" + (j < i ? " done" : j === i ? " cur" : "")));
+  pane.innerHTML = `<h2 style="color:${o.col}">${s.label} ${esc(s.text)}</h2>` + (s.why ? `<div>${esc(s.why)}</div>` : "") +
+    (c ? `<h3>CALLED FROM ${c.file}, line ${c.line}</h3>` + code(c.code, c.start, c.line) : "") +
+    `<h3>CODE THAT RUNS: ${s.file}, line ${s.start}</h3>` + code(s.code, s.start, s.hit || 0) +
+    (s.also.length ? `<h3>ALSO CALLED FROM</h3>${s.also.map(esc).join("<br>")}` : "");
+  pane.scrollTop = 0;
+  document.getElementById("at").textContent = ` step ${i+1} of ${S.length}`;
+  wrap.scrollTo({top: o.y - wrap.clientHeight * .45, left: (o.a + o.b) / 2 - wrap.clientWidth / 2, behavior: "smooth"});
+  cancelAnimationFrame(raf);
+  dot.setAttribute("fill", o.col);
+  const len = o.path.getTotalLength(), t0 = performance.now();
+  const move = t => { const k = Math.max(0, Math.min(1, (t - t0) / 900)), p = o.path.getPointAtLength(len * k); dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); if (k < 1) raf = requestAnimationFrame(move); };
+  raf = requestAnimationFrame(move);
+  history.replaceState(null, "", "#" + (i + 1));
+}
+const stop = () => { clearInterval(timer); timer = null; play.textContent = "Play"; };
+const step = d => show(Math.max(0, Math.min(S.length - 1, cur + d)));
+const tick = () => cur >= S.length - 1 ? stop() : step(1);
+play.onclick = () => { if (timer) return stop(); if (cur >= S.length - 1) cur = -1; play.textContent = "Pause"; timer = setInterval(tick, speed.value * 1000); tick(); };
+speed.oninput = () => { document.getElementById("spv").textContent = speed.value + " s"; if (timer) { clearInterval(timer); timer = setInterval(tick, speed.value * 1000); } };
+document.getElementById("next").onclick = () => { stop(); step(1); };
+document.getElementById("prev").onclick = () => { stop(); step(-1); };
+document.getElementById("all").onclick = () => { stop(); cancelAnimationFrame(raf); dot.setAttribute("cx", -20); steps.forEach(x => x.g.setAttribute("class", "step done")); };
+addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); stop(); step(1); } if (e.key === "ArrowLeft") { e.preventDefault(); stop(); step(-1); } });
+/* Drag the divider to give the diagram or the code more room. */
+const drag = document.getElementById("drag");
+drag.onpointerdown = e => { drag.setPointerCapture(e.pointerId); drag.onpointermove = m => pane.style.width = Math.max(280, innerWidth - m.clientX) + "px"; };
+drag.onpointerup = () => drag.onpointermove = null;
+if (location.hash) show(Math.max(0, Math.min(S.length - 1, location.hash.slice(1) - 1)));
+</script></body></html>

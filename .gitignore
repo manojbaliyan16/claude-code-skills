@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+shots/
+draft.html
+inventory.json
+examples/toy-shop/walkthrough.html

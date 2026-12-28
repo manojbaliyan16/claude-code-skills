@@ -1,0 +1,20 @@
+[
+ {
+  "section": "flow",
+  "claim": "main prints the total",
+  "source": "app.py",
+  "quote": "print(f\"Total: {total(BASKET)}\")"
+ },
+ {
+  "section": "code",
+  "claim": "prices",
+  "source": "pricing.py",
+  "quote": "PRICES = {\"tea\": 120, \"bread\": 45}"
+ },
+ {
+  "section": "try",
+  "claim": "price looks up one price",
+  "source": "pricing.py",
+  "quote": "Look up one price."
+ }
+]
