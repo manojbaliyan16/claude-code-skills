@@ -13,6 +13,18 @@ Reading a project file by file does not show the order things happen in, and a g
 
 ## Install
 
+With Node.js installed, one command:
+
+```bash
+npx skills add manojbaliyan16/claude-code-skills -g -a claude-code
+```
+
+It lists both skills and lets you choose. Add `--skill code-walkthrough` or `--skill lesson-page` to install one. `-g` installs for all your projects; leave it out to install only in the current one.
+
+`npx skills` is the open-source installer from [skills.sh](https://skills.sh). It copies the skill folders from this repository. The skills need Python to run, and Node.js only to install this way.
+
+Without Node.js, copy the folders yourself:
+
 ```bash
 git clone https://github.com/manojbaliyan16/claude-code-skills.git
 mkdir -p ~/.claude/skills
@@ -21,7 +33,7 @@ cp -R claude-code-skills/code-walkthrough claude-code-skills/lesson-page ~/.clau
 
 Start a new Claude Code session, then type `/code-walkthrough` or `/lesson-page`, or just ask in your own words.
 
-If you already have a skill with the same name, the copy will mix with it. Move yours aside first.
+If you already have a skill with the same name, move yours aside first, or the new one will overwrite it.
 
 ## Try it on the toy project
 
