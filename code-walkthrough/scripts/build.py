@@ -23,6 +23,10 @@ calls, loaded, order = {}, {}, []
 def rel(code):
     """Project-relative path of a frame's file, or None for library code and the scenario."""
     p = code.co_filename
+    if p.startswith("<"):
+        return None
+    # A script started by a relative path keeps ".." in its name, so tidy it before comparing.
+    p = os.path.abspath(p)
     if not p.startswith(str(ROOT) + "/") or p == str(SCENARIO) or any(s in p for s in SKIP):
         return None
     return p[len(str(ROOT)) + 1:]
